@@ -160,42 +160,70 @@ _MOTS_VIDES = set("le la les de des du un une et en à au aux sur dans par pour 
                   "the a an of in on and or to".split())
 
 
+_MOTS_GENERIQUES_VISUELS = set(
+    "combat combats combattant combattants multiverse entre vs ultra hd "
+    "video videos photo photos arene arène remplie heros héros manga anime "
+    "animation fiction scene scène film".split())
+
+
+def noms_propres_sujet(sujet: str, accepter_premier: bool = False) -> list:
+    mots = _nettoyer_texte(sujet).split()
+    noms, courant = [], []
+    for i, mot in enumerate(mots):
+        propre = mot.strip(",:;!?()«»\"'")
+        cle = _sans_accents(propre)
+        est_propre = (len(propre) > 2 and propre[:1].isupper()
+                      and cle not in _MOTS_VIDES
+                      and cle not in _MOTS_GENERIQUES_VISUELS)
+        if i == 0 and not accepter_premier:
+            suivant = (mots[i + 1].strip(",:;!?()«»\"'")
+                       if i + 1 < len(mots) else "")
+            if not (suivant[:1].isupper()
+                    or _sans_accents(suivant) == "vs"):
+                est_propre = False
+        if est_propre:
+            courant.append(propre)
+        else:
+            if courant:
+                noms.append(" ".join(courant))
+                courant = []
+    if courant:
+        noms.append(" ".join(courant))
+    return list(dict.fromkeys(noms))
+
+
 def requetes_visuelles(sujet: str, texte_scene: str = "") -> list:
     """Requêtes de recherche d'images/vidéos, de la plus précise à la
     plus générale. Les noms propres passent en premier (Marie Curie,
     frères Lumière…) : ce sont eux qui donnent les vraies archives."""
     sujet = _nettoyer_texte(sujet)
     requetes = []
-    # Noms propres : suites de mots capitalisés (hors début de phrase).
-    mots = sujet.split()
-    noms, courant = [], []
-    for i, mot in enumerate(mots):
-        propre = mot.strip(",:;!?()«»\"'")
-        if propre[:1].isupper() and len(propre) > 2 and i > 0:
-            courant.append(propre)
-        else:
-            if courant:
-                noms.append(" ".join(courant)); courant = []
-    if courant:
-        noms.append(" ".join(courant))
-    for nom in noms[:2]:
+    noms = (noms_propres_sujet(texte_scene, accepter_premier=True)
+            + noms_propres_sujet(sujet))
+    noms = list(dict.fromkeys(noms))
+    for nom in noms[:5]:
         requetes.append(nom)
+    if len(noms) >= 2:
+        requetes.append(f"{noms[0]} vs {noms[1]}")
     plat = _sans_accents(sujet + " " + texte_scene)
     for fr, en in _TRADUCTIONS.items():
         if _sans_accents(fr) in plat and en not in requetes:
             requetes.append(en)
-    cles = [m.strip(",:;!?()«»\"'").lower() for m in sujet.split()]
-    cles = [m for m in cles if len(m) > 3 and _sans_accents(m) not in _MOTS_VIDES]
-    if cles:
-        requetes.append(" ".join(cles[:4]))
-    if sujet and sujet not in requetes:
-        requetes.append(sujet[:80])
-    # Déduplication en gardant l'ordre.
+    if not noms:
+        cles = [m.strip(",:;!?()«»\"'").lower() for m in sujet.split()]
+        cles = [m for m in cles if len(m) > 3
+                and _sans_accents(m) not in _MOTS_VIDES
+                and _sans_accents(m) not in _MOTS_GENERIQUES_VISUELS]
+        if cles:
+            requetes.append(" ".join(cles[:4]))
+        if sujet and sujet not in requetes:
+            requetes.append(sujet[:80])
     vues, out = set(), []
     for r in requetes:
         cle = _sans_accents(r)
         if cle and cle not in vues:
-            vues.add(cle); out.append(r)
+            vues.add(cle)
+            out.append(r)
     return out[:6] or ["history archive"]
 
 

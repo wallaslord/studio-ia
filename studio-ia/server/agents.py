@@ -202,7 +202,19 @@ def qc_ok(entree) -> bool:
     video = (entree or {}).get("video") or {}
     qc = video.get("qc") or {}
     composition = qc.get("composition_visuels") or {}
+    script = (entree or {}).get("script") or {}
+    sujet_script = script.get("sujet_verrouille") or script.get("sujet_propre")
+    sujet_item = (entree or {}).get("sujet") or ""
+    exiger_videos = bool(
+        script.get("exiger_videos_uniquement")
+        or composition.get("exiger_videos_uniquement")
+        or _demande_videos_sans_photos(sujet_script, sujet_item))
     part_photos = composition.get("part_photos")
+    types_visuels = qc.get("types_visuels") or []
+    videos_only_ok = (
+        part_photos is not None and float(part_photos) == 0
+        and bool(types_visuels)
+        and all(t == "video" for t in types_visuels))
     return bool(video.get("chemin") and qc.get("ok")
                 and qc.get("piste_video") and qc.get("image_visible")
                 and qc.get("audio_audible")
@@ -210,6 +222,7 @@ def qc_ok(entree) -> bool:
                 and qc.get("duree_conforme") is not False
                 and (part_photos is None
                      or float(part_photos) <= PART_PHOTOS_MAX)
+                and (not exiger_videos or videos_only_ok)
                 and int(qc.get("visuels_reels") or 0) >= 1)
 
 
@@ -2413,8 +2426,32 @@ def choisir_sujet(signaux, historique=None):
 
 # ——— Agents 3/5 · Scénaristes (IA locale gratuite si dispo, repli étiqueté) ———
 
+def _est_demande_fiction(sujet: str) -> bool:
+    bas = _sans_accents(sujet)
+    return bool(re.search(
+        r"\b(multiverse|manga|vs|super.?heros?|affrontement|duel|combat|"
+        r"animation|dessin anime|jeu video)\b", bas))
+
+
+def _demande_videos_sans_photos(*sujets: str) -> bool:
+    bas = _sans_accents(" ".join(str(sujet or "") for sujet in sujets))
+    return any(motif in bas for motif in (
+        "pas photo", "pas de photo", "pas de photos", "que video",
+        "que videos", "video uniquement", "videos uniquement",
+        "sans photo", "sans photos"))
+
 def hashtags(sujet: str, plateforme: str) -> list:
     texte = _sans_accents(sujet)
+    if _est_demande_fiction(sujet):
+        tags = ["#pourtoi", "#fiction"] if plateforme == "tiktok" \
+            else ["#shorts", "#fiction"]
+        if "manga" in texte or "anime" in texte:
+            tags.append("#manga")
+        if "combat" in texte or " vs " in f" {texte} ":
+            tags.append("#combat")
+        if "multiverse" in texte:
+            tags.append("#multiverse")
+        return tags[:6]
     tags = ["#pourtoi", "#apprendre", "#histoire"] if plateforme == "tiktok" \
         else ["#shorts", "#apprendre", "#histoire"]
     if "cerveau" in texte or "psychologie" in texte:
@@ -2549,19 +2586,20 @@ def mots_narration(texte: str) -> int:
 
 
 def verifier_sujet(sujet: str, titre: str = "", textes: list = None,
-                   visuels: list = None) -> dict:
-    # Sujet verrouillé : titre et script doivent parler du sujet
-    # imposé (mots-clés), les visuels sont notés et la dérive est
-    # signalée. Titre/script hors sujet = dérive rejetée en amont.
+                   visuels: list = None,
+                   exiger_contenu_specifique: bool = False) -> dict:
     cles = moteur_video.mots_cles_sujet(sujet)
+    noms_attendus = moteur_video.noms_propres_sujet(sujet) \
+        if exiger_contenu_specifique or _est_demande_fiction(sujet) else []
+    if noms_attendus:
+        cles = [_sans_accents(nom) for nom in noms_attendus]
     titre_plat = _sans_accents(titre)
     script_plat = _sans_accents(" ".join(textes or []))
-    # Mots entiers, pas sous-chaînes : « mer » dans « merci » ne
-    # prouve pas le sujet, et un seul mot-clé dans le titre
-    # (« Marie ») ne verrouille pas « Marie Curie radioactivité ».
+
     def _present(cle, texte_plat):
         return bool(re.search(r"(?<![a-z0-9])" + re.escape(cle)
                               + r"(?![a-z0-9])", texte_plat))
+
     cles_titre = [c for c in cles if _present(c, titre_plat)]
     cles_script = [c for c in cles if _present(c, script_plat)]
     mentions = sum(len(re.findall(
@@ -2579,6 +2617,30 @@ def verifier_sujet(sujet: str, titre: str = "", textes: list = None,
     derive_titre = bool(cles) and \
         len(cles_titre) < (len(cles) + 1) // 2
     derive_script = bool(cles) and couverture < 0.5
+    derive_contenu = False
+    couverture_noms = 1.0
+    if exiger_contenu_specifique:
+        marqueurs = (
+            "pour comprendre", "gardons donc le fil complet",
+            "regardons maintenant la chronologie",
+            "les sources completes sont en description",
+            "ce que tu vas entendre va changer ton regard",
+            "voila pourquoi")
+        derive_contenu = any(marqueur in script_plat
+                             for marqueur in marqueurs)
+        if noms_attendus:
+            presents = [nom for nom in noms_attendus
+                        if _present(_sans_accents(nom), script_plat)]
+            couverture_noms = len(presents) / len(noms_attendus)
+            if couverture_noms < 1.0:
+                derive_contenu = True
+        if textes and len(textes) >= 3:
+            sujet_plat = _sans_accents(sujet)
+            repetitions = sum(
+                1 for texte in textes
+                if sujet_plat and sujet_plat in _sans_accents(texte))
+            if repetitions >= len(textes) * 0.6:
+                derive_contenu = True
     return {"sujet": sujet, "mots_cles": cles,
             "cles_dans_titre": cles_titre,
             "cles_dans_script": cles_script,
@@ -2586,19 +2648,25 @@ def verifier_sujet(sujet: str, titre: str = "", textes: list = None,
             "mentions_sujet": mentions,
             "derive_titre": derive_titre,
             "derive_script": derive_script,
+            "derive_contenu": derive_contenu,
+            "couverture_noms": round(couverture_noms, 2),
             "visuels": visuels_notes,
             "visuels_en_derive": sum(1 for v in visuels_notes
                                      if v["derive"]),
-            "ok": not derive_titre and not derive_script,
+            "ok": not derive_titre and not derive_script
+                  and not derive_contenu,
             "message": ("sujet présent dans le titre et le script"
-                        if not derive_titre and not derive_script else
+                        if not derive_titre and not derive_script
+                        and not derive_contenu else
                         "DÉRIVE : " + (
                             "titre sans le sujet imposé. "
                             if derive_titre else "") + (
                             "script qui ne parle pas assez du sujet "
                             f"({couverture:.0%} des mots-clés). "
-                            if derive_script else ""))}
-
+                            if derive_script else "") + (
+                            "script de fiction générique, répétitif ou sans "
+                            "tous les personnages attendus. "
+                            if derive_contenu else ""))}
 
 def _phrases_faits(texte: str) -> list:
     texte = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(texte or "")))
@@ -3372,11 +3440,166 @@ def script_local(sujet: str, plateforme: str, duree_secondes=None,
             "plateforme": plateforme,
             "origine": origine,
             "sources": sources or [],
-            "scenes": scenes}
+            "scenes": scenes,
+            "exiger_videos_uniquement": _demande_videos_sans_photos(
+                sujet_propre)}
+
+
+async def _script_fiction_ia(sujet: str, plateforme: str,
+                             duree_totale: int, source: str = "",
+                             preset: str = None, nettoyage: dict = None,
+                             cible: dict = None, transport=None) -> dict:
+    nettoyage = nettoyage or moteur_video.nettoyer_titre(sujet, source)
+    sujet_propre = nettoyage["sujet"]
+    if not sujet_propre:
+        raise ErreurStudio("Sujet requis.")
+    if sujet_exclu(sujet_propre):
+        raise ErreurStudio("Sujet exclu par tes règles (pas de foot/"
+                           "pronostics/paris, pas de promesses de gains).")
+    cible = cible or resoudre_duree_cible(plateforme, duree_totale, preset)
+    duree_totale = cible["secondes"]
+    debit = debit_voix()
+    mots_cible = voix_module.mots_pour_duree(duree_totale, debit["mots_min"])
+    nombre_chapitres = max(1, min(16, round(mots_cible / 160)))
+    mots_par_chapitre = max(30, mots_cible // nombre_chapitres)
+    maximum_chapitres = max(nombre_chapitres, 16)
+    noms = moteur_video.noms_propres_sujet(sujet_propre)
+    textes_ia, requetes_par_chapitre = [], []
+    async with httpx.AsyncClient(timeout=120, transport=transport) as client:
+        for chapitre in range(maximum_chapitres):
+            prompt = (
+                f"SUJET VERROUILLÉ : {sujet_propre}. Écris une FICTION de "
+                "combat, pas un documentaire et pas un résumé sourcé. "
+                f"Chapitre {chapitre + 1}, narration orale française d'environ "
+                f"{mots_par_chapitre} mots. Décris des actions de combat "
+                "concrètes avec les personnages nommés dans le sujet, dans "
+                "une arène remplie, avec un rythme de bataille et un style "
+                "manga. Fais avancer l'action à chaque chapitre. N'utilise "
+                "aucune formule générique sur les sources, la chronologie ou "
+                "l'analyse.")
+            if noms:
+                prompt += " Personnages à faire apparaître : " + ", ".join(noms) + "."
+            prompt += (
+                " Réponds en JSON strict : "
+                '{"texte": "...", "requetes_visuelles": ["...", "..."]}')
+            try:
+                r = await client.post(
+                    "http://127.0.0.1:11434/api/generate",
+                    json={"model": os.environ.get(
+                              "STUDIO_IA_OLLAMA_MODEL", "qwen2.5:3b"),
+                          "prompt": prompt, "stream": False,
+                          "format": "json"})
+            except Exception as exc:
+                raise ErreurStudio(
+                    "Ollama local est indisponible pour écrire cette fiction : "
+                    + _masquer(str(exc))[:200],
+                    statut="ollama_indisponible", http_status=503) from exc
+            if r.status_code != 200:
+                raise ErreurStudio(
+                    f"Ollama local a refusé la génération (HTTP {r.status_code}). "
+                    "Vérifie le modèle configuré dans STUDIO_IA_OLLAMA_MODEL.",
+                    statut="ollama_indisponible", http_status=503)
+            try:
+                reponse = r.json().get("response") or "{}"
+                data = json.loads(reponse) if isinstance(reponse, str) else reponse
+            except (ValueError, TypeError) as exc:
+                raise ErreurStudio(
+                    "Ollama local a renvoyé une réponse illisible pour la fiction.",
+                    statut="script_fiction_insuffisant", http_status=422) from exc
+            texte = str(data.get("texte") or "").strip()
+            if not texte:
+                raise ErreurStudio(
+                    "Ollama local a renvoyé un texte vide pour la fiction.",
+                    statut="script_fiction_insuffisant", http_status=422)
+            textes_ia.append(texte)
+            queries = data.get("requetes_visuelles") or []
+            if isinstance(queries, str):
+                queries = [queries]
+            requetes_par_chapitre.append(
+                [str(q).strip()[:120] for q in queries if str(q).strip()][:4]
+                if isinstance(queries, list) else [])
+            if sum(mots_narration(t) for t in textes_ia) >= mots_cible * 0.98:
+                break
+    mots_ia = sum(mots_narration(t) for t in textes_ia)
+    if mots_ia < mots_cible * 0.9 or mots_ia > mots_cible * 1.12:
+        raise ErreurStudio(
+            f"Le script de fiction fait {mots_ia} mots pour {mots_cible} visés. "
+            "Ollama n'a pas produit une narration assez complète ; aucune "
+            "vidéo générique ou courte n'a été livrée.",
+            statut="script_fiction_insuffisant", http_status=422)
+    scenes = _scenes_depuis_textes(
+        textes_ia, duree_totale, sujet_propre, debit=debit["mots_min"])
+    if requetes_par_chapitre:
+        for i, scene in enumerate(scenes):
+            queries = requetes_par_chapitre[i % len(requetes_par_chapitre)]
+            if queries:
+                existantes = scene.get("requetes_visuelles") or []
+                scene["requetes_visuelles"] = list(dict.fromkeys(
+                    queries + existantes))[:6]
+                scene["requete_visuelle"] = scene["requetes_visuelles"][0]
+    titre = nettoyage["titre_propre"][:100]
+    verification = verifier_sujet(
+        sujet_propre, titre, [sc["texte"] for sc in scenes],
+        exiger_contenu_specifique=True)
+    if not verification["ok"]:
+        raise ErreurStudio(
+            "Script de fiction refusé : " + verification["message"],
+            statut="derive_sujet", http_status=422)
+    tags = hashtags(sujet_propre, plateforme)
+    duree_estimee = round(mots_ia / debit["mots_min"] * 60)
+    accroche = textes_ia[0][:200]
+    variantes = [
+        {"type": "choc", "texte": accroche},
+        {"type": "question", "texte": f"Qui va gagner dans {sujet_propre} ?"},
+        {"type": "promesse", "texte": "Reste jusqu'au bout pour voir le combat décider."}]
+    return {
+        "titre": titre,
+        "sujet_propre": sujet_propre,
+        "sujet_verrouille": sujet_propre,
+        "titre_original": nettoyage["titre_original"],
+        "source_detectee": nettoyage["source_detectee"],
+        "accroche": accroche,
+        "variantes_accroche": variantes,
+        "variante_choisie": variantes[0],
+        "titres_variantes": [
+            titre, f"{titre} : combat multiverse"[:100],
+            f"Qui va gagner ? {titre}"[:100]],
+        "hashtags_paliers": {"large": tags[:2], "niche": tags[2:4],
+                             "longue_traine": tags[4:]},
+        "etiquette_ia": "Contenu généré avec IA — à étiqueter selon les règles TikTok/YouTube.",
+        "description": (
+            f"{titre}\n\nFiction générée avec IA par STUDIO-IA. "
+            "Contenu IA étiqueté selon les règles de la plateforme."),
+        "hashtags": tags,
+        "duree_secondes": duree_estimee,
+        "duree_estimee_secondes": duree_estimee,
+        "duree_demandee_secondes": duree_totale,
+        "duree_cible_secondes": duree_totale,
+        "preset_duree": cible["preset"],
+        "duree_source": cible["source"],
+        "mots_cible": mots_cible,
+        "mots_script": mots_ia,
+        "mots_faits": 0,
+        "mots_complement_analyse": 0,
+        "debit_voix_mots_min": debit["mots_min"],
+        "debit_voix_source": debit["source"],
+        "voix_id": debit["voix_id"],
+        "chapitres": max((sc["chapitre"] for sc in scenes), default=1),
+        "verification_sujet": verification,
+        "phrases_reserve": [],
+        "plateforme": plateforme,
+        "origine": (
+            "IA locale Ollama — fiction/combat, sujet verrouillé vérifié, "
+            f"{mots_ia} mots pour {mots_cible} visés"),
+        "sources": [],
+        "scenes": scenes,
+        "mode_fiction": True,
+        "exiger_videos_uniquement": _demande_videos_sans_photos(sujet_propre)}
 
 
 async def script_ia(sujet: str, plateforme: str, duree_secondes=None,
-                    source: str = "", preset: str = None) -> dict:
+                    source: str = "", preset: str = None,
+                    transport=None) -> dict:
     # Recherche sourcée profonde d'abord, Ollama local gratuit en
     # chapitres jusqu'à la cible de mots si disponible, sinon script
     # sourcé local dimensionné. Sujet verrouillé transmis partout :
@@ -3389,6 +3612,10 @@ async def script_ia(sujet: str, plateforme: str, duree_secondes=None,
     debit = debit_voix()
     mots_cible = voix_module.mots_pour_duree(duree_totale,
                                              debit["mots_min"])
+    if _est_demande_fiction(sujet_propre):
+        return await _script_fiction_ia(
+            sujet, plateforme, duree_totale, source=source, preset=preset,
+            nettoyage=nettoyage, cible=cible, transport=transport)
     recherche = {"sources": [], "phrases": []}
     try:
         recherche = await rechercher_faits(sujet_propre,
@@ -3404,7 +3631,8 @@ async def script_ia(sujet: str, plateforme: str, duree_secondes=None,
         mots_par_chapitre = max(60, mots_cible // nombre_chapitres)
         textes_ia = []
         try:
-            async with httpx.AsyncClient(timeout=120) as client:
+            async with httpx.AsyncClient(
+                    timeout=120, transport=transport) as client:
                 for chapitre in range(nombre_chapitres):
                     debut = chapitre * len(faits) // nombre_chapitres
                     fin = max(debut + 1, (chapitre + 1) * len(faits)
@@ -4360,10 +4588,7 @@ def _scenes_plans_forts(scenes: list, maximum: int) -> list:
 
 PART_PHOTOS_MAX = 0.20  # v6.15 vraie vidéo : QC bloquant
 
-def composition_qc(assignes: list) -> dict:
-    """Part photos animées : >20 % des scènes = refus, jamais prête.
-    Aucun visuel ou type inconnu = refus aussi (avant, [] donnait
-    0 % de photos et ok=True)."""
+def composition_qc(assignes: list, exiger_videos_uniquement: bool = False) -> dict:
     assignes = [x for x in (assignes or []) if x]
     total = len(assignes)
     photos = sum(1 for x in assignes if x.get("type") == "image")
@@ -4375,6 +4600,9 @@ def composition_qc(assignes: list) -> dict:
     elif inconnus:
         probleme = (f"{inconnus} visuel(s) de type inconnu : "
                     "composition vraie vidéo non prouvée")
+    elif exiger_videos_uniquement and photos:
+        probleme = (f"vidéos uniquement demandées : {photos} photo(s) "
+                    "parmi " f"{total} scène(s)")
     elif part > PART_PHOTOS_MAX:
         probleme = (f"trop de photos animées : {photos}/{total} scènes "
                     f"({part:.0%}) > 20 % — vraie vidéo exigée : ajoute "
@@ -4385,6 +4613,7 @@ def composition_qc(assignes: list) -> dict:
     return {"scenes": total, "plans_video_mouvement": videos,
             "photos_animees": photos, "part_photos": part,
             "part_photos_max": PART_PHOTOS_MAX,
+            "exiger_videos_uniquement": bool(exiger_videos_uniquement),
             "ok": not probleme, "probleme": probleme}
 
 async def _visuels_pour_scenes(item: dict, scenes: list, orientation: str,
@@ -4398,6 +4627,9 @@ async def _visuels_pour_scenes(item: dict, scenes: list, orientation: str,
     script = item["script"]
     sujet = script.get("sujet_verrouille") or script.get("sujet_propre") \
         or script.get("titre") or item["sujet"]
+    exiger_videos_uniquement = bool(
+        script.get("exiger_videos_uniquement")
+        or _demande_videos_sans_photos(sujet, item.get("sujet")))
     # Style cinéma + mode film choisis dans l'interface, transmis
     # jusqu'aux prompts Agnes (continuité, caméra, même graine).
     style_cinema = (script.get("style_cinema") or item.get("style_cinema")
@@ -4416,7 +4648,9 @@ async def _visuels_pour_scenes(item: dict, scenes: list, orientation: str,
     dossier_visuels.mkdir(parents=True, exist_ok=True)
     for i, scene in enumerate(scenes):
         local = scene.get("visuel_local")
-        if local and Path(local).exists():
+        if local and Path(local).exists() and (
+                not exiger_videos_uniquement
+                or (scene.get("visuel") or {}).get("type") == "video"):
             assignes[i] = {**(scene.get("visuel") or {}),
                            "type": (scene.get("visuel") or {}).get(
                                "type", "image"),
@@ -4554,7 +4788,9 @@ async def _visuels_pour_scenes(item: dict, scenes: list, orientation: str,
             orientation=orientation, cles=cles, transport=transport,
             sujet=sujet)
         notes.extend(recherche["notes"])
-        candidats = list(recherche["visuels"])
+        candidats = [m for m in recherche["visuels"]
+                     if not exiger_videos_uniquement
+                     or m.get("type") == "video"]
         for i, scene in enumerate(scenes):
             if assignes[i] is not None:
                 continue
@@ -4615,7 +4851,8 @@ async def _visuels_pour_scenes(item: dict, scenes: list, orientation: str,
         "photos_animees_secours": sum(1 for a in assignes
                                       if a["type"] == "image"),
     }
-    comp_qc = composition_qc(assignes)
+    comp_qc = composition_qc(
+        assignes, exiger_videos_uniquement=exiger_videos_uniquement)
     composition.update(comp_qc)
     if not comp_qc["ok"]:
         raise ErreurStudio(
@@ -4685,11 +4922,14 @@ async def _produire_video_interne(item_id: str, transport=None) -> dict:
     # Sujet verrouillé + durée cible : vérifiés AVANT montage.
     sujet_verrouille = item["script"].get("sujet_verrouille") or \
         item["script"].get("sujet_propre") or item["sujet"]
+    mode_fiction = bool(item["script"].get("mode_fiction")
+                        or _est_demande_fiction(sujet_verrouille))
     duree_cible_s = item["script"].get("duree_cible_secondes") or \
         item["script"].get("duree_demandee_secondes")
     verification = verifier_sujet(
         sujet_verrouille, item["script"].get("titre", ""),
-        [sc["texte"] for sc in scenes])
+        [sc["texte"] for sc in scenes],
+        exiger_contenu_specifique=mode_fiction)
     # Blocage seulement pour un sujet imposé/verrouillé explicite ;
     # les anciens items sans verrou sont signalés dans le QC.
     if not verification["ok"] and item["script"].get(
@@ -4782,6 +5022,12 @@ async def _produire_video_interne(item_id: str, transport=None) -> dict:
     async def synthetiser(scene, index):
         chemin = sortie_dir / f"voix_{index:03d}.wav"
         info = await _synthese_vocale(scene["texte"], chemin)
+        if not info.get("ok"):
+            raison = (info.get("validation", {}).get("raison")
+                      or info.get("moteur") or "voix absente")
+            raise ErreurStudio(
+                f"Narration absente ou inaudible pour la scène {index + 1} : "
+                f"{raison}", statut="voix_absente", http_status=422)
         if info["ok"]:
             validation = valider_wav_voix(chemin)
             info = {**info, "validation": validation}
@@ -4826,7 +5072,7 @@ async def _produire_video_interne(item_id: str, transport=None) -> dict:
             if unites_reserve:
                 texte = unites_reserve.pop(0)
                 origine_complement = "phrase sourcée de réserve"
-            elif complement_mots < duree_cible_s * 0.45 * \
+            elif not mode_fiction and complement_mots < duree_cible_s * 0.45 * \
                     debit_voix()["mots_min"] / 60:
                 chapitre = chapitres_complement(
                     sujet_verrouille,
@@ -4890,6 +5136,16 @@ async def _produire_video_interne(item_id: str, transport=None) -> dict:
                 f"pour la cible (prévision {duree_prevue():.0f} s / "
                 f"{int(duree_cible_s)} s)")
         item["script"]["scenes"] = scenes
+    verification = verifier_sujet(
+        sujet_verrouille, item["script"].get("titre", ""),
+        [sc["texte"] for sc in scenes],
+        exiger_contenu_specifique=mode_fiction)
+    if not verification["ok"] and (
+            item["script"].get("sujet_verrouille") or mode_fiction):
+        raise ErreurStudio(
+            "Production refusée après ajustement de durée : "
+            + verification["message"] + " Régénère le script.",
+            statut="derive_sujet", http_status=422)
     calibrer_debit_voix([info for _c, info, _d in voix_par_scene])
 
     visuels = await _visuels_pour_scenes(item, scenes, orientation,
@@ -5165,7 +5421,19 @@ async def _finaliser_video(item_id, film, largeur, hauteur, controle, caps,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     await proc.communicate()
     etat_tmp = charger()
-    titre_min = _trouver(etat_tmp, item_id)["script"]["titre"]
+    item_tmp = _trouver(etat_tmp, item_id)
+    titre_min = item_tmp["script"]["titre"]
+    sujet_script_tmp = (item_tmp["script"].get("sujet_verrouille")
+                        or item_tmp["script"].get("sujet_propre"))
+    exiger_videos_uniquement = bool(
+        item_tmp["script"].get("exiger_videos_uniquement")
+        or _demande_videos_sans_photos(sujet_script_tmp,
+                                       item_tmp.get("sujet")))
+    composition_finale = {
+        **(composition_visuels or {}),
+        **composition_qc(
+            assignes,
+            exiger_videos_uniquement=exiger_videos_uniquement)}
     if brut_min.exists():
         try:
             from PIL import Image, ImageDraw, ImageFont
@@ -5212,7 +5480,7 @@ async def _finaliser_video(item_id, film, largeur, hauteur, controle, caps,
           "duree_cible_secondes": controle.get("duree_cible_secondes"),
           "duree_ecart_pct": controle.get("duree_ecart_pct"),
           "duree_conforme": controle.get("duree_conforme"),
-          "composition_visuels": composition_visuels or {},
+          "composition_visuels": composition_finale,
           "verification_sujet": verification_sujet or {},
           "debit_voix_mesure_mots_min": (
               voix_infos[0].get("debit_mesure_mots_min")
@@ -5250,7 +5518,7 @@ async def _finaliser_video(item_id, film, largeur, hauteur, controle, caps,
           "qc_cadrage": cadrage.qc_cadrage(cadrages or []),
           "droits_medias": "visuels réels licenciés, crédits en description",
           "ok": bool(controle["ok"] and miniature.exists()
-                     and composition_qc(assignes)["ok"]
+                     and composition_finale["ok"]
                      and len(assignes or []) >= 1
                      and voix_ok and voix_publiable
                      and cadrage.qc_cadrage(cadrages or [])["ok"])}
@@ -5265,7 +5533,7 @@ async def _finaliser_video(item_id, film, largeur, hauteur, controle, caps,
         elif not voix_publiable:
             raisons.append("voix non publiable (licence) : installe "
                            "une voix publiable dans 🎙 Voix")
-        comp = composition_qc(assignes)
+        comp = composition_finale
         if not comp["ok"]:
             raisons.append(comp["probleme"])
         if not miniature.exists():
@@ -5436,6 +5704,11 @@ def _trouver(etat, item_id):
 def ajouter(script, sujet, plateforme, source=None, format_video=None):
     if plateforme not in ("tiktok", "youtube"):
         raise ErreurStudio("Plateforme inconnue.")
+    script = dict(script)
+    sujet_script = script.get("sujet_verrouille") or script.get("sujet_propre")
+    script["exiger_videos_uniquement"] = bool(
+        script.get("exiger_videos_uniquement")
+        or _demande_videos_sans_photos(sujet_script, sujet))
     etat = charger()
     cle = hashlib.sha256(
         f"{plateforme}|{_sans_accents(sujet)}|"
@@ -6034,6 +6307,7 @@ async def cycle(plateforme: str, signaux=None, produire: bool = True,
             item = await produire_video(item["id"])
         except Exception as exc:
             etat = charger()
+            item = _trouver(etat, item["id"])
             _journal(etat, "production_echec", _masquer(str(exc))[:300],
                      plateforme, item["id"])
             sauver(etat)
