@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#030208">
+<title>STUDIO-IA — Fabrique de contenu autonome</title>
+<link rel="stylesheet" href="/assets/studio.css?v=6.19">
+</head>
+<body>
+<canvas id="fond" aria-hidden="true"></canvas>
+
+<aside class="sidebar">
+  <a class="logo" href="#vue-ensemble" aria-label="STUDIO-IA, vue d'ensemble">
+    <span class="logo-mark" aria-hidden="true"><i></i></span>
+    <span class="logo-text">STUDIO<em>IA</em><small>Fabrique de contenu · <b data-studio-version>v6.19</b></small></span>
+  </a>
+  <nav class="nav" aria-label="Navigation principale">
+    <a href="#vue-ensemble" class="nav-item actif"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Accueil</a>
+    <a href="#agents-section" class="nav-item"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.4-3.2 4-4.5 7-4.5s5.6 1.3 7 4.5"/></svg>Agents</a>
+    <a href="#file-section" class="nav-item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Vidéos<span class="nav-count" id="nav-attente" hidden></span></a>
+    <a href="#documentaire-section" class="nav-item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M7 5v14M17 5v14"/></svg>Documentaire</a>
+    <a href="#ugc-section" class="nav-item"><span aria-hidden="true">🤳</span>UGC</a>
+    <a href="#monetisation-section" class="nav-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m6 10V5m6 14v-8m4 8H2"/></svg>Revenus</a>
+    <a href="#centre-section" class="nav-item"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>Centre</a>
+    <a href="#usine-section" class="nav-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l5 4V9l5 4V5h6v16z"/></svg>Usine</a>
+    <a href="#finances-section" class="nav-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8m0 0h-5m5 0v5"/></svg>Finances</a>
+    <a href="#rapport-section" class="nav-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>Rapport</a>
+    <a href="#connecteurs-section" class="nav-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17H7a5 5 0 0 1 0-10h2m6 0h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg>Connecteurs</a>
+    <a href="#cles-section" class="nav-item nav-important"><span aria-hidden="true">🔑</span>Mes clés API</a>
+    <a href="#voix-section" class="nav-item nav-important"><span aria-hidden="true">🎙</span>Voix</a>
+    <a href="#reseaux-section" class="nav-item"><span aria-hidden="true">↗</span>Réseaux sociaux</a>
+    <a href="#comptes-section" class="nav-item"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg>Comptes</a>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="studio-etat">
+      <span class="live-dot" id="live-dot"></span>
+      <div><strong id="etat-studio">Studio en direct</strong>
+      <small id="etat-studio-detail">Connexion au serveur local…</small></div>
+    </div>
+    <button id="btn-pause" class="btn-pause">Pause d'urgence</button>
+  </div>
+</aside>
+
+<main class="main" id="vue-ensemble">
+  <div class="dashboard-frame">
+  <div class="topbar" aria-label="Navigation du studio">
+    <div class="topbar-brand"><span class="topbar-play" aria-hidden="true"></span><strong>STUDIO-IA</strong><span class="version-badge" data-studio-version>v6.19</span><small>Creator analytics</small></div>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#vue-ensemble">Accueil</a><a href="#agents-section">Agents</a>
+      <a href="#vue-ensemble" class="actif">Analytics</a><a href="#file-section">Contenu</a>
+      <a href="#monetisation-section">Revenus</a><a href="#cles-section">🔑 Mes clés API</a>
+    </nav>
+    <div class="profil-chip"><span class="profil-avatar">W</span><span><strong>Wallas</strong><small><i></i>En direct</small></span></div>
+  </div>
+  <header class="hero">
+    <div class="hero-texte">
+      <p class="eyebrow">Un cerveau · six agents · TikTok + YouTube</p>
+      <h1>Tes agents créent et publient.<br><span>Tu vois tout, en direct.</span></h1>
+      <p class="hero-sub">Chaque jour, le studio trouve un sujet qui monte, écrit,
+        produit et publie sur tes comptes — même quand tu dors.
+        Chiffres réels uniquement, jamais inventés.</p>
+      <p class="hero-note" id="autonomie-note"></p>
+    </div>
+    <div class="hero-actions">
+      <label>🎯 Sujet imposé — prioritaire (vide = le Cerveau choisit)
+        <input id="cycle-sujet" placeholder="Ex. : la vie incroyable de Marie Curie"></label>
+      <label>Durée cible de la vidéo
+        <select id="cycle-preset">
+          <option value="short">Short — 60 à 90 s (75 s)</option>
+          <option value="longue">Longue — 8 à 12 min (10 min)</option>
+          <option value="personnalisee" selected>Personnalisée — secondes ci-dessous</option>
+        </select></label>
+      <label>Durée personnalisée en secondes (ex. 500)
+        <input id="cycle-duree" type="number" min="15" step="5" value="500"></label>
+      <p class="note" id="cycle-cible-resume" role="status"></p>
+      <label>Format <select id="cycle-format">
+        <option value="vertical">Vertical 9:16</option>
+        <option value="horizontal">Horizontal 16:9</option></select></label>
+      <label>🎬 Style cinéma des plans Agnes
+        <select id="cycle-style"><option value="documentaire">Documentaire (réaliste)</option>
+          <option value="cinema_noir">Cinéma noir</option>
+          <option value="epique">Épique</option>
+          <option value="archives">Archives anciennes</option>
+          <option value="mystere">Mystère</option>
+          <option value="anime">Animé</option>
+          <option value="cyberpunk">Cyberpunk</option>
+          <option value="manga">Manga</option></select></label>
+      <label><input type="checkbox" id="cycle-mode-film">
+        Mode film : continuité entre plans Agnes (même graine, caméra variée)</label>
+      <button id="btn-cycle-tiktok" class="btn btn-principal">Lancer un cycle TikTok</button>
+      <button id="btn-cycle-youtube" class="btn btn-secondaire">Lancer un cycle YouTube</button>
+      <button id="btn-rafraichir" class="btn btn-discret">Rafraîchir les vues</button>
+      <button id="btn-test-production" class="btn btn-discret">Tester la production vidéo</button>
+      <p class="note" id="test-production-resultat" role="status"></p>
+      <label class="pilote">
+        <span class="pilote-texte"><strong>Pilote automatique</strong>
+        <small>Publier sans validation préalable</small></span>
+        <input type="checkbox" id="pilote-auto" aria-label="Activer le pilote automatique">
+        <span class="interrupteur" aria-hidden="true"></span>
+      </label>
+    </div>
+  </header>
+  <p id="message" role="status" aria-live="polite"></p>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <section class="carte demarrage-carte" id="demarrage-section" aria-label="Pour démarrer">
+    <div class="carte-tete"><div><h2>Pour démarrer</h2>
+    <p>Cinq étapes, dans l'ordre. Chaque bouton t'emmène au bon endroit.</p></div>
+    <span class="badge-direct"><span class="live-dot"></span>Parcours guidé</span></div>
+    <ol id="demarrage-liste" class="demarrage-liste"></ol>
+  </section>
+
+  <section class="carte cles-carte" id="cles-section" aria-label="Mes clés API">
+    <div class="carte-tete"><div><h2>🔑 Mes clés API</h2>
+    <p>C'est ici que tu colles tes clés. Pexels en premier, puis YouTube,
+      TikTok, Instagram et Facebook. Une clé enregistrée n'est jamais réaffichée.</p></div>
+    <span class="badge-direct"><span class="live-dot"></span>Coffre local protégé</span></div>
+    <div id="cles-api-liste" class="cles-api-grid"></div>
+    <p class="note">Jamais de clé ni de mot de passe dans le chat. Les clés restent
+      dans le coffre local de ton Mac et ne partent que vers le service officiel.</p>
+  </section>
+
+  <section class="kpi-strip" id="kpi" aria-label="Indicateurs clés"></section>
+
+  <section class="direct-grid" aria-label="Studio en direct">
+    <article class="carte direct-carte activite-carte">
+      <div class="carte-tete"><div><h2>Activité des agents</h2><p>Événements réels des 12 derniers jours</p></div><span class="mini-icone violet">↗</span></div>
+      <div id="activite-barres" class="activite-barres" role="img" aria-label="Barres d'activité des agents"></div>
+      <p class="note" id="activite-note"></p>
+    </article>
+    <article class="carte direct-carte revenus-carte">
+      <div class="carte-tete"><div><h2>Répartition des revenus</h2><p>Réels uniquement, par plateforme</p></div><span class="mini-icone rouge">€</span></div>
+      <div class="revenus-ring-wrap"><div id="revenus-ring" class="revenus-ring"><div><strong id="revenus-total">—</strong><small>revenus réels</small></div></div>
+      <ul class="revenus-legende"><li><i class="dot turquoise"></i>TikTok <strong id="revenus-tiktok">—</strong></li><li><i class="dot rouge"></i>YouTube <strong id="revenus-youtube">—</strong></li></ul></div>
+      <p class="note" id="revenus-note"></p>
+    </article>
+    <article class="carte direct-carte compteur-carte">
+      <div class="carte-tete"><div><h2>Prochaine routine</h2><p>Compte à rebours en direct</p></div><span class="mini-icone turquoise">◷</span></div>
+      <p class="compteur-label" id="compteur-label">Calcul…</p>
+      <p class="compteur" id="compteur-routine">--:--:--</p>
+      <div class="barre objectif"><div id="objectif-barre" style="width:0%"></div></div>
+      <p class="note" id="objectif-note">Objectif monétisation calculé avec tes chiffres réels.</p>
+    </article>
+  </section>
+
+  <div class="grille-2">
+    <section class="carte carte-courbe" aria-label="Courbe des vues">
+      <div class="carte-tete">
+        <div><h2>Vues</h2><p>Historique réel, jamais simulé</p></div>
+        <div class="legende"><span class="pastille tiktok"></span>TikTok
+          <span class="pastille youtube"></span>YouTube</div>
+      </div>
+      <canvas id="courbe-vues" width="1080" height="300"></canvas>
+      <p class="note" id="courbe-note"></p>
+    </section>
+
+    <section class="carte" id="monetisation-section" aria-label="Monétisation">
+      <div class="carte-tete">
+        <div><h2>Monétisation</h2><p>Progression vers les seuils officiels</p></div>
+      </div>
+      <div id="monetisation"></div>
+    </section>
+  </div>
+
+  <section class="carte" id="agents-section" aria-label="Agents en direct">
+    <div class="carte-tete">
+      <div><h2>Le cerveau et ses agents</h2>
+      <p>Qui travaille sur quoi, à l'instant</p></div>
+      <span class="badge-direct"><span class="live-dot"></span>En direct</span>
+    </div>
+    <div id="agents" class="agents-grid"></div>
+    <div class="journal-bloc">
+      <h3>Journal d'activité et d'erreurs</h3>
+      <p class="note">Les erreurs s'affichent en rouge avec la cause exacte et l'action à faire.</p>
+      <ul id="journal" class="journal"></ul>
+    </div>
+  </section>
+
+  <section class="carte" id="cerveau-section" aria-label="Cerveau et apprentissage">
+    <div class="carte-tete"><div><h2>🧠 Cerveau · décisions et apprentissage</h2>
+    <p>Pourquoi ce sujet aujourd'hui, ce que tes résultats réels ont appris aux agents</p></div>
+    <button id="btn-plan-journee" class="btn btn-secondaire">Planifier la journée</button></div>
+    <div id="cerveau-decisions"></div>
+    <div id="cerveau-apprentissage"></div>
+  </section>
+
+  <section class="carte" id="file-section" aria-label="File de validation">
+    <div class="carte-tete">
+      <div><h2>File de validation</h2>
+      <p>Vidéos produites, en attente et publiées</p></div>
+    </div>
+    <div id="file"></div>
+  </section>
+
+  <section class="carte" id="documentaire-section" aria-label="Documentaire cinématographique">
+    <div class="carte-tete"><div><h2>🎬 Documentaire cinématographique</h2>
+    <p>Une idée → recherche sourcée, script, photos d'archives libres,
+      caméra fluide, cartes et chiffres synchronisés à la voix, musique,
+      sous-titres. Prêt à valider, jamais publié d'office.</p></div>
+    <span class="badge-direct"><span class="live-dot"></span>Archives libres</span></div>
+    <form id="form-documentaire" class="formulaire outil-form">
+      <label>🎯 Sujet imposé du documentaire — prioritaire, verrouillé
+        <input name="idee" placeholder="Ex. : les frères Lumière et la naissance du cinéma" required></label>
+      <div class="docu-choix">
+        <label>Durée cible
+          <select name="preset_duree" id="docu-preset">
+            <option value="short">Short — 60 à 90 s (75 s)</option>
+            <option value="longue" selected>Longue — 8 à 12 min (10 min)</option>
+            <option value="personnalisee">Personnalisée — secondes ci-dessous</option>
+          </select></label>
+        <label>Durée personnalisée en secondes (ex. 500)
+          <input name="duree_secondes" id="docu-duree" type="number" min="15" step="5" value="500"></label>
+        <label>Format <select name="format_video">
+          <option value="vertical">Vertical 1080×1920 (TikTok / Shorts)</option>
+          <option value="horizontal">Horizontal 1920×1080 (YouTube)</option></select></label>
+        <label>Ton <select name="ton">
+          <option value="documentaire">Documentaire</option>
+          <option value="mystere">Mystère</option>
+          <option value="histoire">Histoire</option>
+          <option value="science">Science</option>
+          <option value="true_crime">True crime sourcé</option></select></label>
+        <label>Plateforme <select name="plateforme">
+          <option value="youtube">YouTube</option>
+          <option value="tiktok">TikTok</option></select></label>
+        <label>🎬 Style cinéma des plans Agnes
+          <select name="style_cinema"><option value="documentaire">Documentaire (réaliste)</option>
+          <option value="cinema_noir">Cinéma noir</option>
+          <option value="epique">Épique</option>
+          <option value="archives">Archives anciennes</option>
+          <option value="mystere">Mystère</option>
+          <option value="anime">Animé</option>
+          <option value="cyberpunk">Cyberpunk</option>
+          <option value="manga">Manga</option></select></label>
+        <label><input type="checkbox" name="mode_film">
+          Mode film : continuité entre plans Agnes</label>
+      </div>
+      <button class="btn btn-principal" type="submit">Créer et produire le documentaire</button>
+      <button class="btn btn-secondaire" type="button" id="btn-docu-programmer">
+        Laisser le Cerveau choisir le sujet du jour</button>
+      <p class="note" id="docu-cible-resume" role="status"></p>
+      <p class="note">Faits sourcés Wikipédia uniquement, plans mixtes
+        (stock Pixabay/Pexels, plans Agnes générés pour les scènes
+        fortes si clé collée, archives libres en secours), licences
+        journalisées. Durée tenue à ±10 % ou refus honnête chiffré :
+        jamais un film court livré à la place de la durée demandée.</p>
+    </form>
+    <div id="documentaires"></div>
+  </section>
+
+  <section class="carte" id="ugc-section" aria-label="Mode UGC présentateur face caméra">
+    <div class="carte-tete"><div><h2>🤳 UGC — présentateur face caméra</h2>
+    <p>Script parlé découpé en prises 9:16, prompts prêts par fournisseur,
+      sous-titres et étiquette « Présentateur généré par IA » brûlés à l'écran.
+      Muse Video 2 est le meilleur en UGC parlé mais son API est payante
+      (0,08 $/s) : ici, aucun coût n'est engagé, le plan affiche le prix avant.</p></div>
+    <span class="badge-direct"><span class="live-dot"></span>Plan sans frais</span></div>
+    <form id="form-ugc" class="formulaire outil-form">
+      <label>Script exact à dire face caméra
+        <textarea name="script" rows="4" required
+          placeholder="Ex. : Tu connais l'histoire de l'ours soldat ? Voici ce que les archives racontent vraiment…"></textarea></label>
+      <label>Sujet / produit présenté
+        <input name="produit" placeholder="Ex. : la chaîne L'Histoire Cachée"></label>
+      <label>Présentateur fictif (jamais une personne réelle)
+        <input name="presentateur" placeholder="Ex. : homme d'environ 35 ans, t-shirt simple, salon ordinaire"></label>
+      <label>Fournisseur <select name="fournisseur">
+        <option value="agnes" selected>Agnes — gratuit promo (voix du studio, lip-sync non garanti)</option>
+        <option value="muse">Muse Video 2 — meilleur UGC parlé, payant 0,08 $/s (plan + prix seulement)</option>
+        <option value="local">Local — je me filme moi-même (vrai UGC gratuit)</option>
+      </select></label>
+      <label><input type="checkbox" name="sponsorise">
+        Sponsorisé / affiliation (mention Publicité + bascules commerciales)</label>
+      <label>Marque si sponsorisé <input name="marque" placeholder="Nom de la marque"></label>
+      <button class="btn btn-principal" type="submit">Préparer le plan UGC (aucun frais)</button>
+      <p class="note">Jamais de faux témoignage : le présentateur IA présente,
+        il ne raconte pas un achat qu'il n'a pas fait. Validation humaine et
+        bascules IA/commerciales des plateformes avant toute publication.</p>
+    </form>
+    <div id="ugc-resultat" class="medias-resultats" role="status"></div>
+  </section>
+
+  <section class="carte" id="youtube-agent-section" aria-label="Agent YouTube">
+    <div class="carte-tete"><div><h2>▶ Agent YouTube</h2>
+    <p>Accroches notées, ton style appris depuis 3 de tes vidéos,
+      titres + miniature, planning selon ton temps, outliers de ta niche.</p></div>
+    <span class="badge-direct"><span class="live-dot"></span>API officielle</span></div>
+    <div class="outils-grid">
+      <form id="form-yt-sujet" class="formulaire outil-form">
+        <h3>Sujet → accroches, titres, miniature</h3>
+        <label>Sujet <input name="sujet" placeholder="Ex. : l'histoire du premier cinéma" required></label>
+        <button class="btn btn-principal" type="submit">Noter 5 accroches et 10 titres</button>
+        <div id="yt-sujet-resultats" class="medias-resultats"></div>
+      </form>
+      <form id="form-yt-style" class="formulaire outil-form">
+        <h3>Apprendre ton style (3 vidéos)</h3>
+        <label>Transcription 1 <textarea name="t1" rows="3" placeholder="Colle le texte d'une de tes vidéos…"></textarea></label>
+        <label>Transcription 2 <textarea name="t2" rows="3"></textarea></label>
+        <label>Transcription 3 <textarea name="t3" rows="3"></textarea></label>
+        <button class="btn btn-secondaire" type="submit">Analyser mon style localement</button>
+        <div id="yt-style-resultat" class="medias-resultats"></div>
+      </form>
+      <form id="form-yt-plan" class="formulaire outil-form">
+        <h3>Planning selon ton temps</h3>
+        <label>Heures disponibles cette semaine
+          <input name="heures" type="number" min="0.5" max="60" step="0.5" value="3" required></label>
+        <button class="btn btn-secondaire" type="submit">Planifier ma semaine</button>
+        <div id="yt-plan-resultat" class="medias-resultats"></div>
+      </form>
+      <form id="form-yt-outliers" class="formulaire outil-form">
+        <h3>Outliers de ta niche</h3>
+        <label>Niche <input name="niche" placeholder="Ex. : histoire documentaire" required></label>
+        <button class="btn btn-principal" type="submit">Trouver les vidéos qui dépassent leur chaîne</button>
+        <p class="note">API YouTube officielle gratuite, clé dans 🔑 Mes clés API.
+          Multiple = vues ÷ médiane des dernières vidéos de la chaîne.</p>
+        <div id="yt-outliers-resultat" class="medias-resultats"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="carte" id="connecteurs-section" aria-label="Connecteurs et outils">
+    <div class="carte-tete"><div><h2>Connecteurs &amp; outils</h2>
+    <p>Tout ce qui est branché, prêt à brancher, gratuit et légal</p></div>
+    <span class="badge-direct"><span class="live-dot"></span>Audit A à Z</span></div>
+    <div id="quotas-publication" class="quotas-publication"></div>
+    <form id="form-mode-publication" class="formulaire outil-form">
+      <h3>Mode de publication</h3>
+      <label>TikTok <select name="tiktok_mode">
+        <option value="brouillon">Brouillon inbox (recommandé sans audit, publie en 1 tap)</option>
+        <option value="direct">Direct public (audit TikTok passé uniquement)</option></select></label>
+      <label><input type="checkbox" name="tiktok_audit_ok"> Mon app TikTok a passé l'audit Content Posting</label>
+      <label><input type="checkbox" name="youtube_programme"> YouTube : programmer à la prochaine heure configurée (publishAt)</label>
+      <button class="btn btn-secondaire" type="submit">Enregistrer le mode</button>
+      <p class="note">Sans audit TikTok, le direct reste privé : le brouillon inbox est la voie officielle durable.</p>
+    </form>
+    <div id="connecteurs" class="connecteurs-grid"></div>
+    <h3>Outils GitHub / internet audités pour publier en autonomie</h3>
+    <div id="outils-github" class="connecteurs-grid"></div>
+    <div class="outils-grid">
+      <form id="form-medias" class="formulaire outil-form">
+        <h3>Rechercher des médias libres</h3>
+        <label>Requête <input name="requete" placeholder="cerveau, histoire, ambient…" required></label>
+        <label>Type <select name="type_media"><option value="images">Images</option><option value="videos">Vidéos</option><option value="audio">Audio / musique</option></select></label>
+        <button class="btn btn-secondaire" type="submit">Chercher (licences commerciales)</button>
+        <div id="medias-resultats" class="medias-resultats"></div>
+      </form>
+      <form id="form-heures" class="formulaire outil-form">
+        <h3>Calendrier de publication</h3>
+        <label>Heure TikTok <input name="tiktok" type="time" value="18:30" required></label>
+        <label>Heure YouTube <input name="youtube" type="time" value="18:00" required></label>
+        <button class="btn btn-secondaire" type="submit">Enregistrer les heures</button>
+        <ul id="calendrier" class="calendrier"></ul>
+      </form>
+      <form id="form-affiliation" class="formulaire outil-form">
+        <h3>Liens d'affiliation</h3>
+        <label>Nom <input name="nom" placeholder="Mon produit / programme" required></label>
+        <label>URL https <input name="url" type="url" placeholder="https://…" required></label>
+        <button class="btn btn-secondaire" type="submit">Ajouter avec divulgation</button>
+        <ul id="affiliation-liste" class="calendrier"></ul>
+        <p class="note">Divulgation commerciale ajoutée automatiquement aux descriptions. Tes programmes, tes comptes.</p>
+      </form>
+    </div>
+  </section>
+
+  <div class="grille-2">
+
+  <section class="carte" id="centre-section" aria-label="Centre de commande">
+    <div class="carte-tete"><div><h2>Centre de commande</h2>
+    <p>Essaim de 12 agents, projets, publications programmées, alertes,
+      historique et bibliothèque médias — reliés au backend, chiffres réels.</p></div>
+    <button id="btn-centre" class="btn btn-secondaire">Actualiser le centre</button></div>
+    <div id="centre-resume" class="agents-grid"></div>
+    <h3>Essaim — 12 agents</h3>
+    <div id="agents12" class="agents-grid"></div>
+    <h3>Alertes</h3><ul id="centre-alertes" class="journal"></ul>
+    <h3>Historique et exécutions</h3><ul id="centre-historique" class="journal"></ul>
+    <h3>Bibliothèque médias (crédits et licences)</h3>
+    <div id="bibliotheque-medias" class="medias-resultats"></div>
+  </section>
+
+  <section class="carte" id="usine-section" aria-label="Usine à contenus">
+    <div class="carte-tete"><div><h2>Usine à contenus</h2>
+    <p>Recherche automatique, articles SEO sourcés, campagnes et workflow
+      complet jusqu'à ta validation. Visuels réels licenciés uniquement.</p></div></div>
+    <form id="form-recherche" class="formulaire outil-form">
+      <button class="btn btn-principal" type="submit">Lancer la recherche automatique</button>
+      <div id="recherche-resultats" class="medias-resultats"></div>
+    </form>
+    <form id="form-article" class="formulaire outil-form">
+      <label>Sujet de l'article SEO sourcé
+        <input name="sujet" placeholder="Ex. : Marie Curie et la radioactivité" required></label>
+      <button class="btn btn-secondaire" type="submit">Générer l'article + images libres</button>
+      <div id="article-resultat" class="medias-resultats"></div>
+    </form>
+    <form id="form-campagne" class="formulaire outil-form">
+      <label>Nom de campagne <input name="nom" value="Campagne quotidienne"></label>
+      <label>Cadence <select name="cadence">
+        <option value="quotidienne">Quotidienne</option>
+        <option value="hebdomadaire">Hebdomadaire</option>
+        <option value="mensuelle">Mensuelle</option></select></label>
+      <label>Plateformes (séparées par virgules)
+        <input name="plateformes" value="tiktok,youtube,instagram,facebook"></label>
+      <label>Durée cible des vidéos
+        <select name="preset_duree">
+          <option value="short">Short — 60 à 90 s (75 s)</option>
+          <option value="longue">Longue — 8 à 12 min (10 min)</option>
+          <option value="personnalisee" selected>Personnalisée — secondes ci-dessous</option>
+        </select></label>
+      <label>Durée personnalisée en secondes
+        <input name="duree_secondes" type="number" min="15" step="5" value="500"></label>
+      <label>🎬 Style cinéma <select name="style_cinema"><option value="documentaire">Documentaire (réaliste)</option>
+          <option value="cinema_noir">Cinéma noir</option>
+          <option value="epique">Épique</option>
+          <option value="archives">Archives anciennes</option>
+          <option value="mystere">Mystère</option>
+          <option value="anime">Animé</option>
+          <option value="cyberpunk">Cyberpunk</option>
+          <option value="manga">Manga</option></select></label>
+      <label><input type="checkbox" name="mode_film"> Mode film (continuité Agnes)</label>
+      <button class="btn btn-secondaire" type="submit">Créer la campagne</button>
+      <div id="campagnes-liste" class="medias-resultats"></div>
+    </form>
+    <form id="form-moteur-video" class="formulaire outil-form">
+      <label>Moteur vidéo <select name="moteur">
+        <option value="interne">Interne v6 — visuels réels licenciés</option>
+        <option value="moneyprinter">MoneyPrinterTurbo local (8080) + repli interne</option></select></label>
+      <button class="btn btn-discret" type="submit">Appliquer le moteur</button>
+      <button class="btn btn-discret" type="button" id="btn-outils-locaux">Vérifier les outils locaux STAR-IA</button>
+      <div id="outils-locaux-resultat" class="medias-resultats"></div>
+    </form>
+  </section>
+
+  <section class="carte" id="finances-section" aria-label="Centre monétisation et finances">
+    <div class="carte-tete"><div><h2>Centre monétisation — finances réelles</h2>
+    <p>Publicité, affiliation, produits, formations, abonnements,
+      sponsoring, prestations, sites. Aucune estimation présentée comme encaissée.</p></div></div>
+    <div id="finances-resume" class="agents-grid"></div>
+    <canvas id="courbe-finances" width="1080" height="220"></canvas>
+    <div id="finances-detail" class="medias-resultats"></div>
+    <form id="form-transaction" class="formulaire outil-form">
+      <label>Type <select name="type"><option value="revenu">Revenu encaissé</option>
+        <option value="depense">Dépense</option></select></label>
+      <label>Montant en euros <input name="montant" type="number" min="0.01" step="0.01" required></label>
+      <label>Source <select name="source">
+        <option value="publicite">Publicité</option><option value="affiliation">Affiliation</option>
+        <option value="produit_numerique">Produit numérique</option><option value="formation">Formation</option>
+        <option value="abonnement">Abonnement</option><option value="sponsoring">Sponsoring</option>
+        <option value="prestation">Prestation</option><option value="site_media">Site / média</option>
+        <option value="autre">Autre</option></select></label>
+      <label>Plateforme <input name="plateforme" placeholder="tiktok, youtube…"></label>
+      <label>Niche <input name="niche" placeholder="science, histoire…"></label>
+      <label>Contenu <input name="contenu" placeholder="titre de la vidéo/article"></label>
+      <button class="btn btn-principal" type="submit">Enregistrer le montant réel</button>
+    </form>
+  </section>
+
+    <section class="carte" id="rapport-section" aria-label="Rapport du jour">
+      <div class="carte-tete"><div><h2>Rapport du jour</h2>
+      <p>Ce que le studio a fait et appris</p></div></div>
+      <pre id="rapport"></pre>
+      <p class="note" id="prochaines"></p>
+    </section>
+
+    <section class="carte" id="comptes-section" aria-label="Comptes et réglages">
+      <div class="carte-tete"><div><h2>Comptes</h2>
+      <p>Connexion officielle, jamais ton mot de passe</p></div></div>
+            <div id="reseaux-section" class="reseaux-resume">
+        <h3>Réseaux sociaux</h3>
+        <p class="note">YouTube et TikTok se connectent avec OAuth durable ci-dessous.
+          Instagram et Facebook se connectent dans « Mes clés API » avec le jeton Meta
+          et l'ID du compte/Page. Chaque carte a ses étapes, son lien direct et son test.</p>
+        <p><a class="btn btn-principal" href="#cles-section">Ouvrir Mes clés API</a></p>
+      <div class="youtube-un-clic" id="youtube-un-clic">
+        <h3>▶ YouTube en un clic — aucun copier-coller</h3>
+        <ol class="etapes-simples">
+          <li><strong>1. Télécharger au format JSON</strong> dans la fenêtre Google
+            « Client OAuth créé ».</li>
+          <li><strong>2. Importer ici</strong> le fichier
+            <code>client_secret…json</code> téléchargé.</li>
+          <li><strong>3. Autoriser ma chaîne</strong> sur l'écran Google officiel,
+            puis revenir ici. Aucun code à copier.</li>
+        </ol>
+        <div class="zone-import" data-zone-import-youtube tabindex="0">
+          <p><strong>Glisse le fichier Google ici</strong><br>
+            ou clique le bouton ci-dessous. Le fichier est lu uniquement
+            sur ton Mac ; les secrets ne sont jamais réaffichés.</p>
+          <label class="btn btn-principal btn-import-google">
+            Importer le fichier Google (client_secret.json)
+            <input type="file" accept=".json,application/json"
+              data-import-youtube hidden>
+          </label>
+        </div>
+        <p class="youtube-diagnostic" data-youtube-diagnostic role="status">
+          Diagnostic OAuth · studio <strong data-studio-version>v6.19</strong> ·
+          adresse de retour envoyée à Google selon le mode détecté :
+          <code data-youtube-redirect>http://127.0.0.1:7895</code> · type de fichier Google :
+          <strong data-youtube-client-type>à vérifier par réimport</strong>
+        </p>
+        <p class="cle-retour" data-retour-youtube role="status"
+          aria-live="polite" hidden></p>
+        <div class="cle-actions">
+          <button type="button" class="btn btn-principal"
+            data-autoriser-youtube>Autoriser ma chaîne</button>
+          <button type="button" class="btn btn-secondaire"
+            data-tester-youtube>Tester la connexion YouTube</button>
+        </div>
+      </div>
+      </div>
+      <div id="guide"></div>
+      <details class="reglages" id="voix-section" open>
+        <summary>🎙 Voix réaliste — Edge TTS gratuit en premier choix, A/B contre Kokoro</summary>
+        <p class="note">Nouveau v6.16 : vraie vidéo d'abord — chaque scène en plan en mouvement (Agnes généré ou stock licencié), photos animées en secours exceptionnel seulement, refus si plus de 20 % des scènes. Edge TTS français (Denise, Henri, Éloïse) gratuit sans clé en premier choix, Kokoro local hors-ligne en secours. Écoute l’aperçu de chaque voix sur le même texte, puis choisis à l’oreille : c’est toi qui tranches. Le débit de la voix choisie est mesuré à chaque production et dimensionne le script pour tenir la durée demandée à ±10 %.</p>
+        <p class="note" id="agnes-note" role="status"></p>
+        <div class="actions">
+          <button type="button" class="btn btn-principal" id="btn-test-audio">🔊 Tester l’audio</button>
+        </div>
+        <p class="note">Pas de son dans une vidéo ? Ce test joue une tonalité puis la voix, mesure le volume réel du fichier produit et dit exactement ce qui marche ou casse (ffmpeg, AAC, moteur de voix).</p>
+        <audio controls preload="none" id="test-audio-lecteur" style="width:100%;margin-top:8px"></audio>
+        <div id="test-audio-resultat" role="status"></div>
+        <div id="voix-liste" class="medias-resultats"></div>
+        <p class="note" id="voix-message" role="status"></p>
+      </details>
+      <details class="reglages" open>
+        <summary>Pexels — vraies vidéos stock (tu as un compte)</summary>
+        <ol class="note">
+          <li>Va sur <strong>pexels.com/api</strong> et connecte-toi
+            avec ton compte Pexels.</li>
+          <li>Clique « Your API Key » / « Get Started », crée une clé
+            gratuite (app : STUDIO-IA).</li>
+          <li>Copie la clé, puis menu de gauche « 🔑 Mes clés API » →
+            carte Pexels → colle la clé → Enregistrer → Tester la clé.</li>
+          <li>Jamais la clé dans le chat. Dès qu'elle est collée,
+            chaque scène cherche d'abord une vraie vidéo Pexels en
+            mouvement ; quota ou erreur = repli archives libres.</li>
+        </ol>
+      </details>
+
+      <details class="reglages" id="tiktok-sandbox-section" open>
+        <summary>TikTok Sandbox — connecter ton compte pour la revue</summary>
+        <p class="note">Avant l'approbation TikTok, utilise les identifiants
+          <strong>Sandbox</strong> (pas ceux de production) et ajoute ton compte
+          en <strong>Target user</strong> dans le portail développeur.
+          Adresse de retour à enregistrer dans Login Kit, onglet Desktop :
+          <code>http://127.0.0.1:7895/oauth/tiktok/callback</code> ·
+          scopes : <code>user.info.basic, user.info.profile,
+          user.info.stats, video.list, video.upload, video.publish</code>.
+          ⚠️ Active <code>user.info.profile</code>,
+          <code>user.info.stats</code> et <code>video.list</code> dans
+          ton app TikTok <strong>Sandbox ET Production</strong> (en
+          production, ils doivent être approuvés à la revue — resubmit),
+          puis clique « Connecter TikTok » pour <strong>ré-autoriser</strong>
+          ton compte : sans ça, TikTok refuse les abonnés/j'aime/vues
+          (l'erreur exacte s'affichera, aucun chiffre inventé).
+          Jamais tes clés dans le chat.</p>
+        <form id="form-tiktok-sandbox" class="formulaire">
+          <label>Environnement <select name="environnement">
+            <option value="sandbox" selected>Sandbox (revue TikTok)</option>
+            <option value="production">Production (après approbation)</option>
+          </select></label>
+          <label>Client key TikTok Sandbox
+            <input name="client_key" type="password" autocomplete="off"></label>
+          <label>Client secret TikTok Sandbox
+            <input name="client_secret" type="password" autocomplete="off"></label>
+          <button class="btn btn-secondaire" type="submit">
+            Enregistrer les identifiants TikTok</button>
+          <button class="btn btn-principal" type="button" data-connecter-tiktok>
+            Connecter TikTok</button>
+        </form>
+        <p class="note" id="tiktok-sandbox-message" role="status"></p>
+        <div class="tiktok-profil" data-tiktok-profil role="status"
+          aria-live="polite">
+          <p class="note">Profil TikTok : chargement…</p>
+        </div>
+        <div class="cle-actions">
+          <button class="btn btn-secondaire" type="button"
+            data-rafraichir-tiktok-profil>
+            Rafraîchir le profil TikTok</button>
+        </div>
+      </details>
+      <details class="reglages" id="oauth-section">
+        <summary>Connexion durable — secours manuel (YouTube se fait en un clic ci-dessus)</summary>
+        <p class="note">Un jeton collé seul expire (YouTube ~1 h,
+          TikTok ~24 h). Ici, tu colles les identifiants de TON app
+          développeur et le code reçu après autorisation sur l'écran
+          officiel : le studio échange le code et renouvelle le jeton
+          tout seul, pour toujours. Jamais ton mot de passe, jamais
+          dans le chat.</p>
+        <div class="zone-import zone-import-compacte" data-zone-import-oauth tabindex="0">
+          <p><strong>Importer un fichier d'identifiants</strong> (.json ou .txt)
+            pour la plateforme choisie ci-dessous, sans copier-coller long.</p>
+          <label class="btn btn-secondaire btn-import-google">
+            Importer le fichier d'identifiants
+            <input type="file" accept=".json,.txt,application/json,text/plain"
+              data-import-oauth hidden>
+          </label>
+        </div>
+        <form id="form-oauth" class="formulaire">
+          <label>Plateforme <select name="plateforme">
+            <option value="youtube">YouTube</option>
+            <option value="tiktok">TikTok</option></select></label>
+          <label>Client ID / Client Key (secours manuel, optionnel si fichier importé)
+            <input name="client_id" type="password" autocomplete="off"></label>
+          <label>Client Secret (secours manuel, optionnel si fichier importé)
+            <input name="client_secret" type="password" autocomplete="off"></label>
+          <label>Code d'autorisation (optionnel : laisse vide, l'écran officiel TikTok s'ouvrira)
+            <input name="code" type="password" autocomplete="off"></label>
+          <label>Adresse de retour YouTube (choisie automatiquement selon Web/Bureau)
+            <input name="redirect_uri" value="Automatique : Web ou Bureau" readonly></label>
+          <p class="note">Diagnostic OAuth · studio <strong data-studio-version>v6.19</strong> ·
+            adresse envoyée à Google : <code data-youtube-redirect>selon le mode détecté</code> ·
+            fichier Google : <strong data-youtube-client-type>à vérifier par réimport</strong>.
+            Pour TikTok, colle l'adresse de retour de ton app TikTok à la place si besoin.</p>
+          <button class="btn btn-principal" type="submit">Connecter durablement</button>
+        </form>
+        <p class="note" id="oauth-message" role="status"></p>
+      </details>
+      <details class="reglages">
+        <summary>Mode avancé — jeton d'accès (les clés simples sont dans 🔑 Mes clés API)</summary>
+        <form id="form-jeton" class="formulaire">
+          <label>Plateforme <select name="plateforme">
+            <option value="tiktok">TikTok</option>
+            <option value="youtube">YouTube</option>
+            <option value="pixabay">Pixabay (clé gratuite)</option>
+            <option value="pexels">Pexels (clé gratuite)</option>
+            <option value="openverse">Openverse (optionnel)</option>
+            <option value="jamendo">Jamendo (Client ID)</option>
+            <option value="youtube_api_key">YouTube API key (données publiques)</option>
+            <option value="coverr">Coverr (clé gratuite)</option>
+            <option value="instagram">Instagram (jeton Meta)</option>
+            <option value="facebook">Facebook (jeton Meta)</option>
+            <option value="wordpress">WordPress (utilisateur:mot-de-passe-application)</option></select></label>
+          <label>Jeton / clé d'accès <input name="jeton" type="password"
+            autocomplete="off" required></label>
+          <button class="btn btn-principal" type="submit">Enregistrer dans le coffre local</button>
+        </form>
+        <p class="note">Stocké localement en fichier protégé (0600), jamais
+          affiché, jamais envoyé ailleurs qu'à l'API officielle.</p>
+      </details>
+      <details class="reglages">
+        <summary>Saisir mes chiffres manuellement</summary>
+        <form id="form-metriques" class="formulaire">
+          <label>Plateforme <select name="plateforme">
+            <option value="tiktok">TikTok</option>
+            <option value="youtube">YouTube</option></select></label>
+          <label>Abonnés <input name="abonnes" type="number" min="0" required></label>
+          <label>Vues 30 jours <input name="vues_30_jours" type="number" min="0" required></label>
+          <label>Revenus réels (€) <input name="revenus" type="number" min="0" step="0.01"></label>
+          <button class="btn btn-principal" type="submit">Enregistrer</button>
+        </form>
+        <p class="note">Saisie manuelle, toujours étiquetée comme telle.</p>
+      </details>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Navigation rapide">
+    <a href="#vue-ensemble" class="actif">⌂<span>Accueil</span></a>
+    <a href="#agents-section">✦<span>Agents</span></a>
+    <a href="#file-section">▶<span>Contenu</span></a>
+    <a href="#monetisation-section">€<span>Revenus</span></a>
+    <a href="#cles-section">🔑<span>Clés API</span></a>
+  </nav>
+  <footer class="pied">
+    <span>STUDIO-IA · projet local, tes données restent sur ton Mac</span>
+    <span>Aucun revenu promis · chiffres réels uniquement</span>
+  </footer>
+  </div>
+</main>
+<script src="/assets/studio.js?v=6.19" defer></script>
+<script src="/assets/fond.js?v=6.19" defer></script>
+</body>
+</html>
